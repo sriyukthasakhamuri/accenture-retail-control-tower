@@ -9,3 +9,12 @@ data/processed/*.csv
 data/analytics/*.duckdb
 # Power BI generated datasets
 data/powerbi/*.csv
+# Spark development environment
+.venv-spark/
+
+# Spark generated files
+spark-warehouse/
+metastore_db/
+derby.log
+# Generated Spark datasets
+data/spark_output/
