@@ -93,3 +93,54 @@ jobs:
       - name: Run automated Spark data quality tests
         run: |
           python -m pytest tests/test_spark_data_quality.py tests/test_bronze_ingestion.py -v
+      - name: Run Silver transformation pipeline
+        run: |
+          python -m src.spark.silver_engine \
+            --bronze-dir data/spark_output/bronze_test \
+            --silver-dir data/spark_output/silver_test \
+            --quarantine-dir data/spark_output/quarantine_test \
+            --report-path data/spark_output/reports/silver_test_report.json \
+            --dataset all
+
+      - name: Run Silver data quality tests
+        run: |
+          python -m pytest tests/test_silver_data_quality.py -v
+
+      - name: Run Silver transformation tests
+        run: |
+          python -m pytest tests/test_silver_transformations.py -v
+
+      - name: Run Silver pipeline integration tests
+        run: |
+          python -m pytest tests/test_silver_pipeline.py -v
+
+      - name: Verify Silver quality report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path(
+              "data/spark_output/reports/silver_test_report.json"
+          )
+
+          report = json.loads(path.read_text())
+
+          assert report["datasets_processed"] == 9
+          assert report["reconciled"] is True
+
+          assert report["total_source_records"] == (
+              report["total_valid_records"]
+              + report["total_rejected_records"]
+          )
+
+          print("Silver quality report verification passed.")
+          PY
+
+      - name: Upload Silver quality report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: silver-data-quality-report
+          path: data/spark_output/reports/silver_test_report.json
+          retention-days: 30
